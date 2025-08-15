@@ -7,6 +7,8 @@ const Habit = require('./models/habitModel')
 
 
 app.use(express.json());
+app.set('view engine', 'ejs');
+
 
 mongoose.connect('mongodb+srv://avetinar:passpasspass@cluster0.qgcv5j2.mongodb.net/Example_Project?retryWrites=true&w=majority&appName=Cluster0')
 
@@ -15,8 +17,14 @@ app.listen(3000, () => {
 });
 
 app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, "index.html"));
-  });
+  res.render('login'); 
+});
+
+app.get('/signup', (req, res) => {
+  res.render('signup'); 
+});
+
+
 
 app.get('/habits', async (req, res) =>{
   try {

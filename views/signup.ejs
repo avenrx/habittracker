@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Sign Up</title>
+  <style>
+    .signup-box {
+        width: 500px;
+        height: 550px;
+        border: 1px solid black;
+        margin: 100px auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center; /* vertically center */
+        align-items: center;     /* horizontally center */
+        gap: 20px;               /* space between inputs */
+    }
+
+    .signup-box input {
+        width: 300px;
+        height: 40px;
+        border: 1px solid black;
+        padding: 5px 10px;
+        font-size: 16px;
+    }
+
+    .signup-box p a {
+        text-decoration: none;
+        color: blue;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="signup-box">
+    <h2>Sign Up</h2>
+    <input type="text" placeholder="Username">
+    <input type="email" placeholder="Email">
+    <input type="password" placeholder="Password">
+    <p>Already have an account? <a href="/">Log in</a></p>
+  </div>
+</body>
+</html>
