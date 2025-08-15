@@ -31,7 +31,11 @@ app.post('/signup', async (req, res) => {
   const {username, email, password} = req.body;
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = new User({username, email, password: hashedPasswkrd});
+
+    const user = await User.findOne({username});
+    if (user) return res.status(400).send("User already exists");
+
+    const newUser = new User({username, email, password: hashedPassword});
     await newUser.save();
     res.redirect('/');
     return;
