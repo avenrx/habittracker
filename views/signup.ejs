@@ -23,20 +23,37 @@
         font-size: 16px;
     }
 
+    .signup-box button{
+        width: 100px;
+        height: 40px
+    }
+
     .signup-box p a {
         text-decoration: none;
         color: blue;
+    }
+
+    form {
+        display: flex;
+        flex-direction: column;
+        align-items: center; /* centers everything horizontally */
+        gap: 20px;           /* spacing between inputs, button, and link */
     }
   </style>
 </head>
 
 <body>
   <div class="signup-box">
-    <h2>Sign Up</h2>
-    <input type="text" placeholder="Username">
-    <input type="email" placeholder="Email">
-    <input type="password" placeholder="Password">
-    <p>Already have an account? <a href="/">Log in</a></p>
+    <h2>Sign Up</h2>    
+    <form action="/signup" method="POST">
+        <input type="text" name="username" placeholder="Username" class="user-box">
+        <input type="email" name="email" placeholder="Email" class="user-box">
+        <input type="password" name="password" placeholder="Password" class="password-box">
+        <button type="submit">Sign Up</button>
+        <p>Already have an account? <a href="/">Log in</a></p>
+ 
+    </form>
+
   </div>
 </body>
 </html>

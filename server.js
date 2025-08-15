@@ -1,16 +1,19 @@
 const express = require('express')
 const app = express()
 const mongoose = require('mongoose')
+const bcrypt = require('bcrypt');
 const path = require('path');
+const User = require('./models/userModel')
 const Table = require('./models/tableModel')
 const Habit = require('./models/habitModel')
 
-
+app.use(express.urlencoded({extended: true}));
 app.use(express.json());
 app.set('view engine', 'ejs');
 
 
 mongoose.connect('mongodb+srv://avetinar:passpasspass@cluster0.qgcv5j2.mongodb.net/Example_Project?retryWrites=true&w=majority&appName=Cluster0')
+
 
 app.listen(3000, () => {
   console.log(`Server running on port 3000`);
@@ -21,22 +24,50 @@ app.get('/', (req, res) => {
 });
 
 app.get('/signup', (req, res) => {
-  res.render('signup'); 
+  res.render('signup');
+})
+
+app.post('/signup', async (req, res) => {
+  const {username, email, password} = req.body;
+  try {
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const newUser = new User({username, email, password: hashedPasswkrd});
+    await newUser.save();
+    res.redirect('/');
+    return;
+  } catch (err){
+    console.error(err);
+    res.status(400).send("Error creating user:" + err.message)
+  }
 });
-
-
 
 app.get('/habits', async (req, res) =>{
   try {
-    const table = await Table.find({});
-    res.status(200).json(table);
+    const tableData = await Table.find({});
+    res.render('habits'); 
   }
   catch (error){
     res.status(500).json({error: error.message})
   }
 })
 
-//server receives the sent data and confirms 
+app.post('/login', async (req, res) =>{
+  const {username, password} = req.body;
+  try{
+    const user = await User.findOne({username});
+    if(!user) return res.status(400).send('User not found');
+
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) return res.status(400).send('Incorrect password');
+
+    res.redirect('/habits');
+  } catch (err){
+    console.error(err);
+    res.status(500).send('Server error');
+  }
+});
+
+
 app.post('/api/save', async(req, res) => {
   try{
     console.log(req.body);
