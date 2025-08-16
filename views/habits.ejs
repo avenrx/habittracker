@@ -31,7 +31,7 @@
 <script>
   async function displayTable() {
     try {
-      const res = await fetch('http://localhost:3000/habits');
+      const res = await fetch('http://localhost:3000/api/table');
       const tables = await res.json();
 
       if (!tables.length) {

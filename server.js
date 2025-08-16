@@ -1,91 +1,101 @@
-const express = require('express')
-const app = express()
-const mongoose = require('mongoose')
-const bcrypt = require('bcrypt');
-const path = require('path');
-const User = require('./models/userModel')
-const Table = require('./models/tableModel')
-const Habit = require('./models/habitModel')
+  const express = require('express')
+  const app = express()
+  const mongoose = require('mongoose')
+  const bcrypt = require('bcrypt');
+  const path = require('path');
+  const User = require('./models/userModel')
+  const Table = require('./models/tableModel')
+  const Habit = require('./models/habitModel')
 
-app.use(express.urlencoded({extended: true}));
-app.use(express.json());
-app.set('view engine', 'ejs');
-
-
-mongoose.connect('mongodb+srv://avetinar:passpasspass@cluster0.qgcv5j2.mongodb.net/Example_Project?retryWrites=true&w=majority&appName=Cluster0')
+  app.use(express.urlencoded({extended: true}));
+  app.use(express.json());
+  app.set('view engine', 'ejs');
 
 
-app.listen(3000, () => {
-  console.log(`Server running on port 3000`);
-});
+  mongoose.connect('mongodb+srv://avetinar:passpasspass@cluster0.qgcv5j2.mongodb.net/Example_Project?retryWrites=true&w=majority&appName=Cluster0')
 
-app.get('/', (req, res) => {
-  res.render('login'); 
-});
 
-app.get('/signup', (req, res) => {
-  res.render('signup');
-})
+  app.listen(3000, () => {
+    console.log(`Server running on port 3000`);
+  });
 
-app.post('/signup', async (req, res) => {
-  const {username, email, password} = req.body;
+  app.get('/', (req, res) => {
+    res.render('login'); 
+  });
+
+  app.get('/signup', (req, res) => {
+    res.render('signup');
+  })
+
+  app.post('/signup', async (req, res) => {
+    const {username, email, password} = req.body;
+    try {
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      const user = await User.findOne(username);
+      if (user) return res.status(400).send("User already exists");
+
+      const newUser = new User({username, email, password: hashedPassword});
+      await newUser.save();
+      res.redirect('/');
+      return;
+    } catch (err){
+      console.error(err);
+      res.status(400).send("Error creating user:" + err.message)
+    }
+  });
+
+  app.get('/habits', async (req, res) =>{
+    try {
+      const tableData = await Table.find({});
+      res.render('habits', { tableData });  
+    }
+    catch (error){
+      res.status(500).json({error: error.message})
+    }
+  })
+
+app.get('/api/table', async (req, res) => {
   try {
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const user = await User.findOne({username});
-    if (user) return res.status(400).send("User already exists");
-
-    const newUser = new User({username, email, password: hashedPassword});
-    await newUser.save();
-    res.redirect('/');
-    return;
-  } catch (err){
+    const tableData = await Table.find({}); // fetch from DB
+    res.json(tableData);
+  } catch (err) {
     console.error(err);
-    res.status(400).send("Error creating user:" + err.message)
+    res.status(500).json({ error: err.message });
   }
 });
 
-app.get('/habits', async (req, res) =>{
-  try {
-    const tableData = await Table.find({});
-    res.render('habits'); 
-  }
-  catch (error){
-    res.status(500).json({error: error.message})
-  }
-})
+  app.post('/login', async (req, res) =>{
+    const {username, password} = req.body;
+    try{
+      const user = await User.findOne({username});
+      if(!user) return res.status(400).send('User not found');
 
-app.post('/login', async (req, res) =>{
-  const {username, password} = req.body;
-  try{
-    const user = await User.findOne({username});
-    if(!user) return res.status(400).send('User not found');
+      const valid = await bcrypt.compare(password, user.password);
+      if (!valid) return res.status(400).send('Incorrect password');
 
-    const valid = await bcrypt.compare(password, user.password);
-    if (!valid) return res.status(400).send('Incorrect password');
-
-    res.redirect('/habits');
-  } catch (err){
-    console.error(err);
-    res.status(500).send('Server error');
-  }
-});
+      res.redirect('/habits');
+    } catch (err){
+      console.error(err);
+      res.status(500).send('Server error');
+    }
+  });
 
 
-app.post('/api/save', async(req, res) => {
-  try{
-    console.log(req.body);
-    const {rows, cols, habits_array} = req.body;
-    const new_table = await Table.findOneAndUpdate(
-      {}, //match anything 
-      {rows, cols, habits_array}, //new data
-      {upsert: true, new: true} //create if doesn't exist, return updated doc
-    )
-    res.status(200).json(new_table)
-  }
-  catch (error){
-    console.error('Error saving table:', error);
-    res.status(500).json({message: error.message})
-  }
-})
+  app.post('/api/save', async(req, res) => {
+    try{
+      console.log(req.body);
+      const {rows, cols, habits_array} = req.body;
+      const new_table = await Table.findOneAndUpdate(
+        {}, //match anything 
+        {rows, cols, habits_array}, //new data
+        {upsert: true, new: true} //create if doesn't exist, return updated doc
+      )
+      res.status(200).json(new_table)
+    }
+    catch (error){
+      console.error('Error saving table:', error);
+      res.status(500).json({message: error.message})
+    }
+  })
 
