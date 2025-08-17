@@ -14,7 +14,13 @@ const tableSchema = mongoose.Schema({
         default: 0
     },
 
-    habits_array: [habitSchema]
+    habits_array: [habitSchema],
+
+    userId: { 
+        type: mongoose.Schema.Types.ObjectId, 
+        ref: 'User', 
+        required: true },
+
 })
 
 const Table = mongoose.model('Table', tableSchema);

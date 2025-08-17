@@ -32,15 +32,15 @@
   async function displayTable() {
     try {
       const res = await fetch('http://localhost:3000/api/table');
-      const tables = await res.json();
+    const tableData = await res.json();
 
-      if (!tables.length) {
+    if (!tableData || Object.keys(tableData).length === 0) {
         console.log('No saved table yet.');
         return;
-      }
+    }
 
-      const tableData = tables[0]; // because you only want one table
-      const { rows, cols, habits_array } = tableData;
+    const { rows, cols, habits_array } = tableData;
+
 
       // Build the table
       let tableHTML = '<table>';

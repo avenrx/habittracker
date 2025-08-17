@@ -1,8 +1,12 @@
   const express = require('express')
   const app = express()
+
   const mongoose = require('mongoose')
   const bcrypt = require('bcrypt');
   const path = require('path');
+  const session = require('express-session');
+
+
   const User = require('./models/userModel')
   const Table = require('./models/tableModel')
   const Habit = require('./models/habitModel')
@@ -10,6 +14,13 @@
   app.use(express.urlencoded({extended: true}));
   app.use(express.json());
   app.set('view engine', 'ejs');
+
+  app.use(session({
+    secret: 'secretkey',
+    resave: false, 
+    saveUninitialized: true, 
+    cookie: { maxAge: 24 * 60 * 60 * 1000 } // 1 day
+  }))
 
 
   mongoose.connect('mongodb+srv://avetinar:passpasspass@cluster0.qgcv5j2.mongodb.net/Example_Project?retryWrites=true&w=majority&appName=Cluster0')
@@ -27,12 +38,30 @@
     res.render('signup');
   })
 
+  app.post('/login', async (req, res) =>{
+    const {username, password} = req.body;
+    try{
+      const user = await User.findOne({username});
+      if(!user) return res.status(400).send('User not found');
+
+      const valid = await bcrypt.compare(password, user.password);
+      if (!valid) return res.status(400).send('Incorrect password');
+
+      req.session.userId = user._id; // Save user ID to session
+
+      res.redirect('/habits');
+    } catch (err){
+      console.error(err);
+      res.status(500).send('Server error');
+    }
+  });
+
   app.post('/signup', async (req, res) => {
     const {username, email, password} = req.body;
     try {
       const hashedPassword = await bcrypt.hash(password, 10);
 
-      const user = await User.findOne(username);
+      const user = await User.findOne({username});
       if (user) return res.status(400).send("User already exists");
 
       const newUser = new User({username, email, password: hashedPassword});
@@ -46,8 +75,9 @@
   });
 
   app.get('/habits', async (req, res) =>{
+    if(!req.session.userId) return res.redirect('/');
     try {
-      const tableData = await Table.find({});
+      const tableData = await Table.findOne({userId: req.session.userId});
       res.render('habits', { tableData });  
     }
     catch (error){
@@ -57,45 +87,33 @@
 
 app.get('/api/table', async (req, res) => {
   try {
-    const tableData = await Table.find({}); // fetch from DB
-    res.json(tableData);
+    if (!req.session.userId) return res.status(401).send('Not logged in');
+
+    const tableData = await Table.findOne({ userId: req.session.userId });
+    res.json(tableData || {}); // send empty object if no table
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: err.message });
+    res.status(500).send('Server error');
   }
 });
 
-  app.post('/login', async (req, res) =>{
-    const {username, password} = req.body;
-    try{
-      const user = await User.findOne({username});
-      if(!user) return res.status(400).send('User not found');
+app.post('/api/save', async (req, res) => {
+  try {
+    if (!req.session.userId) return res.status(401).send('Not logged in');
 
-      const valid = await bcrypt.compare(password, user.password);
-      if (!valid) return res.status(400).send('Incorrect password');
+    const { rows, cols, habits_array } = req.body;
 
-      res.redirect('/habits');
-    } catch (err){
-      console.error(err);
-      res.status(500).send('Server error');
-    }
-  });
+    const updatedTable = await Table.findOneAndUpdate(
+      { userId: req.session.userId },
+      { $set: { rows, cols, habits_array, userId: req.session.userId } },
+      { upsert: true, new: true }
+    );
 
+    res.status(200).json(updatedTable);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: err.message });
+  }
+});
 
-  app.post('/api/save', async(req, res) => {
-    try{
-      console.log(req.body);
-      const {rows, cols, habits_array} = req.body;
-      const new_table = await Table.findOneAndUpdate(
-        {}, //match anything 
-        {rows, cols, habits_array}, //new data
-        {upsert: true, new: true} //create if doesn't exist, return updated doc
-      )
-      res.status(200).json(new_table)
-    }
-    catch (error){
-      console.error('Error saving table:', error);
-      res.status(500).json({message: error.message})
-    }
-  })
 
