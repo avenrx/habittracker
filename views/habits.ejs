@@ -1,131 +1,220 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
   <title>Table Generator</title>
   <style>
-    table, th, td {
-      border: 1px solid black;
-      border-collapse: collapse;
-    }
-    td input {
-      width: 90%;
-      border: none;
-      padding: 4px;
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #fff;
+      margin: 0;
+      padding: 40px;
+      color: #333;
     }
 
+    h2 {
+      text-align: center;
+      color: #3d1b52;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin: 10px 0 6px;
+      font-weight: 500;
+      color: #3d1b52;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      max-width: 350px;
+      padding: 10px 14px;
+      border: 1px solid #ccc;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+      transition: border 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      border-color: #6b21a8;
+      box-shadow: 0 0 8px rgba(107, 33, 168, 0.2);
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6b21a8, #9b2c2c);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(90, 50, 120, 0.25);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 3px 8px rgba(90, 50, 120, 0.2);
+    }
+
+    #tableContainer {
+      margin-top: 30px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      box-shadow: 0 4px 16px rgba(61, 27, 82, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    th {
+      background: #f9f6fb;
+      color: #3d1b52;
+      font-weight: 600;
+    }
+
+    td input[type="checkbox"] {
+      transform: scale(1.2);
+      accent-color: #6b21a8; /* purple tick color */
+      cursor: pointer;
+    }
+
+    strong {
+      color: #9b2c2c;
+    }
+
+    .form-container {
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 25px;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(90, 50, 120, 0.15);
+      background: #fff;
+    }
   </style>
 </head>
 <body>
-  <h2>Custom Table Generator</h2>
+  <div class="form-container">
+    <h2>Your Habit Tracker</h2>
 
-  <label>Habits to focus on</label>
-  <input type="text" id="rowInput">
-  <label>Number of days to track habits</label>
-  <input type="number" id="colInput" min="1">
-  <button onclick="generateTable()">Generate Table</button>
-  
+    <label>Habits to focus on</label>
+    <input type="text" id="rowInput" placeholder="e.g., Workout, Reading, Meditation">
 
-  <br><br>
+    <label>Number of days to track habits</label>
+    <input type="number" id="colInput" min="1" placeholder="e.g., 7">
+
+    <button onclick="generateTable()">Generate Table</button>
+    <button onclick="saveChanges()">Save Changes</button>
+  </div>
+
   <div id="tableContainer"></div>
 
-<script>
-  async function displayTable() {
-    try {
-      const res = await fetch('http://localhost:3000/api/table');
-    const tableData = await res.json();
+  <script>
+    async function displayTable() {
+      try {
+        const res = await fetch('http://localhost:3000/api/table');
+        const tableData = await res.json();
 
-    if (!tableData || Object.keys(tableData).length === 0) {
-        console.log('No saved table yet.');
-        return;
+        if (!tableData || Object.keys(tableData).length === 0) {
+            console.log('No saved table yet.');
+            return;
+        }
+
+        const { rows, cols, habits_array } = tableData;
+
+        let tableHTML = '<table>';
+
+        for(let dayIndex=0; dayIndex<=rows; dayIndex++){
+          tableHTML += '<tr>';
+            for(let habitIndex=0; habitIndex<=cols; habitIndex++){
+              if(dayIndex === 0 && habitIndex === 0){
+                tableHTML+='<td></td>';
+              }
+              else if(dayIndex === 0){
+                tableHTML += `<td><strong>${habits_array[habitIndex - 1].habit_name}</strong></td>`;
+              }
+              else if (habitIndex === 0){
+                tableHTML += `<td><strong>Day ${dayIndex}</strong></td>`;
+              }
+              else{
+                const habit = habits_array[habitIndex - 1];
+                const completedObj = habit.completed_or_not.find(c => c.day === dayIndex);
+                const checkedAttr = completedObj?.completed ? 'checked' : '';
+                tableHTML += `<td><input type="checkbox" data-row="${dayIndex}" data-col="${habitIndex}" ${checkedAttr}></td>`;
+              }
+            }
+          tableHTML += '</tr>';
+        }
+
+        tableHTML += '</table>';
+        document.getElementById('tableContainer').innerHTML = tableHTML;
+
+        document.getElementById('rowInput').value = habits_array.map(h => h.habit_name).join(', ');
+        document.getElementById('colInput').value = rows;
+
+      } catch (err) {
+        console.error('Error loading table:', err);
+      }
     }
 
-    const { rows, cols, habits_array } = tableData;
+    window.onload = displayTable;
 
+    function generateTable() {
+      const habitString = document.getElementById('rowInput').value;
+      const habits = habitString.split(',').map(h => h.trim()).filter(h => h !== "");
+      const numHabits = habits.length + 1;
+      const numDays = parseInt(document.getElementById('colInput').value) + 1;
+      const container = document.getElementById('tableContainer');
 
-      // Build the table
-      let tableHTML = '<table>';
+      let table = '<table>';
 
-    for(let dayIndex=0; dayIndex<=rows; dayIndex++){
-      tableHTML += '<tr>';
-        for(let habitIndex=0; habitIndex<=cols; habitIndex++){
-          if(dayIndex === 0 && habitIndex === 0){
-            tableHTML+='<td></td>';
+      for (let dayIndex = 0; dayIndex < numDays; dayIndex++) {
+        table += '<tr>';
+
+        for (let habitIndex = 0; habitIndex < numHabits; habitIndex++) {
+          if (dayIndex === 0 && habitIndex === 0) {
+            table += '<td></td>';
           }
-          else if(dayIndex === 0){
-            tableHTML += `<td><strong>${habits_array[habitIndex - 1].habit_name}</strong></td>`;
+          else if (dayIndex === 0 && habitIndex > 0) {
+            table += `<td><strong>${habits[habitIndex - 1]}</strong></td>`;
           }
-          else if (habitIndex === 0){
-            tableHTML += `<td><strong>Day ${dayIndex}</strong></td>`;
+          else if (habitIndex === 0 && dayIndex > 0) {
+            table += `<td><strong>Day ${dayIndex}</strong></td>`;
           }
-          else{
-            const habit = habits_array[habitIndex - 1];
-            const completedObj = habit.completed_or_not.find(c => c.day === dayIndex);
-            const checkedAttr = completedObj?.completed ? 'checked' : '';
-            tableHTML += `<td><input type="checkbox" data-row="${dayIndex}" data-col="${habitIndex}" ${checkedAttr}></td>` ///????? why does removing data-row and data-col cause problems
+          else {
+            table += `<td><input type="checkbox" data-row="${dayIndex}" data-col="${habitIndex}"></td>`;
           }
         }
-    }
 
-      document.getElementById('tableContainer').innerHTML = tableHTML;
-      // Update input fields too so Save Changes works without regenerating table
-      document.getElementById('rowInput').value = habits_array.map(h => h.habit_name).join(', ');
-      document.getElementById('colInput').value = rows;
-
-    } catch (err) {
-      console.error('Error loading table:', err);
-    }
-  }
-
-  // Call displayTable when page loads
-  window.onload = displayTable;
-</script>
-
-
-<script>
-  function generateTable() {
-    const habitString = document.getElementById('rowInput').value;
-    const habits = habitString.split(',').map(h => h.trim()).filter(h => h !== "");
-    const numHabits = habits.length + 1;           // +1 for header column
-    const numDays = parseInt(document.getElementById('colInput').value) + 1;  // +1 for header row
-    const container = document.getElementById('tableContainer');
-
-    let table = '<table>';
-
-    for (let dayIndex = 0; dayIndex < numDays; dayIndex++) {
-      table += '<tr>';
-
-      for (let habitIndex = 0; habitIndex < numHabits; habitIndex++) {
-        // Top-left corner cell (empty)
-        if (dayIndex === 0 && habitIndex === 0) {
-          table += '<td></td>';
-        }
-        // Header row: habit names
-        else if (dayIndex === 0 && habitIndex > 0) {
-          table += `<td><strong>${habits[habitIndex - 1]}</strong></td>`;
-        }
-        // Header column: days
-        else if (habitIndex === 0 && dayIndex > 0) {
-          table += `<td><strong>Day ${dayIndex}</strong></td>`;
-        }
-        // Data cells: checkboxes for habit completion
-        else {
-          table += `<td><input type="checkbox" data-row="${dayIndex}" data-col="${habitIndex}"></td>`;
-        }
+        table += '</tr>';
       }
 
-      table += '</tr>';
+      table += '</table>';
+      container.innerHTML = table;
     }
 
-    table += '</table>';
-    container.innerHTML = table;
-  }
-</script>
-
-  <button onclick="saveChanges()">Save Changes</button>
-
-  <script>
     function saveChanges() {
-      const checkboxes = document.querySelectorAll('input[type="checkbox"]'); //select all input elements with type text
+      const checkboxes = document.querySelectorAll('input[type="checkbox"]');
 
       const habitsString = document.getElementById('rowInput').value;
       const habits = habitsString.split(',').map(h => h.trim()).filter(h => h !== "");
@@ -133,32 +222,33 @@
       const numDays = parseInt(document.getElementById('colInput').value);
 
       const habitsData = habits.map(habitName => ({
-      habit_name: habitName,
-      completed_or_not: []
-    }));
+        habit_name: habitName,
+        completed_or_not: []
+      }));
 
-    checkboxes.forEach(checkbox => {
-      const dayIndex = parseInt(checkbox.dataset.row) - 1;
-      const habitIndex = parseInt(checkbox.dataset.col) - 1;
-      if(dayIndex >= 0 && habitIndex >= 0){
-        habitsData[habitIndex].completed_or_not.push(
-          {day: dayIndex+1, completed: checkbox.checked}
-        )}})
+      checkboxes.forEach(checkbox => {
+        const dayIndex = parseInt(checkbox.dataset.row) - 1;
+        const habitIndex = parseInt(checkbox.dataset.col) - 1;
+        if(dayIndex >= 0 && habitIndex >= 0){
+          habitsData[habitIndex].completed_or_not.push(
+            {day: dayIndex+1, completed: checkbox.checked}
+          )
+        }
+      });
 
-        const payload = {
-          rows: numDays,
-          cols: numHabits,
-          habits_array: habitsData
-        };
+      const payload = {
+        rows: numDays,
+        cols: numHabits,
+        habits_array: habitsData
+      };
 
-      //sends the data into server
       fetch('http://localhost:3000/api/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       })
-      .then(response => response.json()) // response = response object
-      .then(res => alert('Saved successfully!' + JSON.stringify(res, null, 2))) // res = response.json()
+      .then(response => response.json())
+      .then(res => alert('Saved successfully!' + JSON.stringify(res, null, 2)))
       .catch(err => alert("Error: " + err));
     }
   </script>
