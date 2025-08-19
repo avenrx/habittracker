@@ -51,7 +51,7 @@
         return res.render('login', {error: 'Incorrect password'});
       }
 
-      req.session.userId = user._id; // Save user ID to session
+      req.session.userId = user._id; 
       res.redirect('/habits');
 
     } catch (err){
@@ -120,5 +120,6 @@ app.post('/api/save', async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
+
 
 
